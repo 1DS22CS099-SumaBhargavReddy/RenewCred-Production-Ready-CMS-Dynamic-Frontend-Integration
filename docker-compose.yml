@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # MongoDB Database Service
+  mongodb:
+    image: mongo:7.0
+    container_name: cms_mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: cms_db
+    volumes:
+      - mongo_data:/data/db
+
+  # Node Express Backend Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cms_backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongodb:27017/cms_db
+      - JWT_SECRET=renewcred_assignment_secret_key_2026
+    depends_on:
+      - mongodb
+
+  # React Admin CMS Dashboard Service
+  admin-frontend:
+    build:
+      context: ./admin-frontend
+      dockerfile: Dockerfile
+    container_name: cms_admin_frontend
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:5000/api/v1
+    depends_on:
+      - backend
+
+  # React Public Web Frontend Service
+  public-frontend:
+    build:
+      context: ./public-frontend
+      dockerfile: Dockerfile
+    container_name: cms_public_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:5000/api/v1
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
